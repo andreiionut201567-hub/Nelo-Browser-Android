@@ -18,6 +18,7 @@ class Prefs(context: Context) {
     var textZoom by int("textZoom", 100)
     var idleSec by int("idleSec", 25)
     var turbo by bool("turbo", false)
+    var ultra by bool("ultra", false)
     var onboarded by bool("onboarded", false)
 
     // Căutare / traducere

@@ -77,6 +77,7 @@ class MainActivity : AppCompatActivity() {
             "apk", "apks", "xapk", "exe", "msi", "bat", "cmd", "scr", "jar", "vbs", "ps1",
             "sh", "dmg", "pkg", "deb", "rpm", "com", "lnk"
         )
+        private val ULTRA_SKIP = setOf("woff", "woff2", "ttf", "otf", "eot", "mp4", "webm", "m4v", "mov", "avi", "mkv", "gif")
         private val GROUP_COLORS = intArrayOf(
             Color.parseColor("#005FFA"), Color.parseColor("#6366F1"), Color.parseColor("#38BDF8"),
             Color.parseColor("#F59E0B"), Color.parseColor("#16A34A"), Color.parseColor("#E11D48")
@@ -111,6 +112,7 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    @Volatile private var ultraActive = false
     @Volatile private var adblockActive = true
     @Volatile private var allowHosts: Set<String> = emptySet()
 
@@ -248,7 +250,8 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun syncFlags() {
-        adblockActive = prefs.adblock || prefs.kid
+        adblockActive = prefs.adblock || prefs.kid || prefs.ultra
+        ultraActive = prefs.ultra
         allowHosts = prefs.allowHosts
     }
 
@@ -528,8 +531,12 @@ class MainActivity : AppCompatActivity() {
         if (t.incognito && tabs.none { it.incognito }) handler.postDelayed({ dropIncognitoProfile() }, 700)
     }
 
-    private fun privacyHeaders(): Map<String, String> =
-        if (prefs.dnt) mapOf("DNT" to "1", "Sec-GPC" to "1") else emptyMap()
+    private fun privacyHeaders(): Map<String, String> {
+        val m = mutableMapOf<String, String>()
+        if (prefs.dnt) { m["DNT"] = "1"; m["Sec-GPC"] = "1" }
+        if (prefs.ultra) m["Save-Data"] = "on"
+        return m
+    }
 
     private fun load(t: Tab, input: String, bypass: Boolean = false) {
         if (prefs.kid && !SearchUtil.looksLikeUrl(input) && ContentFilter.textCategory(input) != ContentFilter.NONE) {
@@ -651,12 +658,16 @@ class MainActivity : AppCompatActivity() {
 
     private fun applyPrefs(tab: Tab) {
         val s = tab.web.settings
-        s.blockNetworkImage = prefs.turbo
+        s.blockNetworkImage = prefs.turbo || prefs.ultra
         val jsOn = jsAllowed(tab.url)
         s.javaScriptEnabled = jsOn
         s.domStorageEnabled = jsOn
         s.textZoom = prefs.textZoom
-        s.cacheMode = if (tab.incognito) WebSettings.LOAD_NO_CACHE else WebSettings.LOAD_DEFAULT
+        s.cacheMode = when {
+            tab.incognito -> WebSettings.LOAD_NO_CACHE
+            prefs.ultra -> WebSettings.LOAD_CACHE_ELSE_NETWORK
+            else -> WebSettings.LOAD_DEFAULT
+        }
         Fonts.web(s, prefs.webFont)
         CookieManager.getInstance().setAcceptThirdPartyCookies(tab.web, !prefs.blockTpCookies)
     }
@@ -691,6 +702,11 @@ class MainActivity : AppCompatActivity() {
 
         web.webViewClient = object : WebViewClient() {
             override fun shouldInterceptRequest(v: WebView, r: WebResourceRequest): WebResourceResponse? {
+                if (!r.isForMainFrame && ultraActive) {
+                    // Ultra Fast: sare peste fonturi web, video și GIF-uri.
+                    val ext = (r.url.lastPathSegment ?: "").lowercase().substringAfterLast('.', "")
+                    if (ext in ULTRA_SKIP) return WebResourceResponse("text/plain", "utf-8", ByteArrayInputStream(ByteArray(0)))
+                }
                 if (!r.isForMainFrame && adblockActive) {
                     val host = r.url.host
                     val pageHost = Uri.parse(tab.url).host
@@ -1065,6 +1081,17 @@ class MainActivity : AppCompatActivity() {
             turbo.isChecked = on
             applyPrefsToAll()
             if (on) { d.dismiss(); showMascot(Mascot.TURBO, R.string.turbo_on_title, R.string.turbo_on_text) }
+        }
+
+        val ultraSw = v.findViewById<MaterialSwitch>(R.id.switchUltra).also { it.isChecked = prefs.ultra }
+        click(R.id.menuUltra) {
+            val on = !prefs.ultra
+            prefs.ultra = on
+            ultraSw.isChecked = on
+            syncFlags()
+            applyPrefsToAll()
+            current?.takeIf { it.hasPage }?.web?.reload()
+            if (on) { d.dismiss(); showMascot(Mascot.ULTRA, R.string.ultra_on_title, R.string.ultra_on_text) }
         }
 
         v.findViewById<TextView>(R.id.menuSecuritySub).text = levelName()
@@ -1459,6 +1486,7 @@ class MainActivity : AppCompatActivity() {
         cmd(getString(R.string.menu_split)) { splitToggle() }
         cmd(getString(R.string.menu_translate)) { translateCurrent() }
         cmd(getString(R.string.menu_turbo)) { prefs.turbo = !prefs.turbo; applyPrefsToAll() }
+        cmd(getString(R.string.menu_ultra)) { prefs.ultra = !prefs.ultra; syncFlags(); applyPrefsToAll() }
         cmd(getString(R.string.menu_clear)) { wipeData(true) }
         cmd(getString(R.string.menu_panic)) { confirmPanic() }
         cmd(getString(R.string.menu_settings)) { SettingsActivity.launch(this) }

@@ -1,81 +1,60 @@
 package com.nelo.browser
 
 import android.content.Context
-import android.content.res.Configuration
-import android.graphics.Canvas
-import android.graphics.Color
-import android.graphics.Paint
-import android.graphics.Path
-import android.graphics.RectF
-import android.media.MediaPlayer
-import android.net.Uri
+import android.graphics.ImageDecoder
+import android.graphics.drawable.AnimatedImageDrawable
+import android.graphics.drawable.Drawable
+import android.graphics.drawable.GradientDrawable
 import android.util.AttributeSet
-import android.view.View
 import android.widget.FrameLayout
-import android.widget.VideoView
+import android.widget.ImageView
 import androidx.core.content.ContextCompat
 
-private val CLIP_BG = Color.parseColor("#F6FAFC")   // fundalul clipurilor cu mascota (setări)
-private val ICON_BG = Color.parseColor("#EEF4F8")   // fundalul clipurilor cu iconițe
-private val ONB_BG = Color.parseColor("#F6F9FB")    // fundalul slide-urilor de onboarding
-
-/** clip = numele fișierului din res/raw. Varianta întunecată are sufixul _d. */
-enum class Mascot(val clip: String, val light: Int = Color.WHITE) {
-    WELCOME("nelo_welcome"),
-    SEARCHING("nelo_searching"),
-    TURBO("nelo_turbo"),
-    PRIVACY("nelo_privacy"),
-    OFFLINE("nelo_offline"),
-    IDLE("nelo_idle"),
-    SETTINGS("nelo_set_settings", CLIP_BG),
-    LANGUAGE("nelo_set_language", CLIP_BG),
-    SEARCH("nelo_set_search", CLIP_BG),
-    SECURITY("nelo_set_security", CLIP_BG),
-    ADBLOCK("nelo_set_adblock", CLIP_BG),
-    KID("nelo_set_kid", CLIP_BG),
-    ADULT("nelo_set_adult", CLIP_BG),
-    FONT("nelo_ic_font", ICON_BG),
-    INCOGNITO("nelo_ic_incognito", ICON_BG),
-    LOCK("nelo_ic_lock", ICON_BG),
-    RISK("nelo_ic_risk", ICON_BG),
-    MALWARE("nelo_ic_malware", ICON_BG),
-    GROUPS("nelo_ic_groups", ICON_BG),
-    DOWNLOAD("nelo_ic_download", ICON_BG),
-    TRANSLATE("nelo_ic_translate", ICON_BG),
-    POSITION("nelo_ic_position", ICON_BG),
-    ONB1("nelo_onb1", ONB_BG),
-    ONB2("nelo_onb2", ONB_BG),
-    ONB3("nelo_onb3", ONB_BG),
-    ONB4("nelo_onb4", ONB_BG),
-    ONB5("nelo_onb5", ONB_BG)
+/**
+ * Animațiile mascotei Nelo sunt WebP animat cu fundal transparent (desenate vectorial),
+ * deci arată la fel pe tema deschisă și pe cea întunecată. tile = se afișează pe un fundal rotunjit.
+ */
+enum class Mascot(val res: Int, val tile: Boolean = false) {
+    WELCOME(R.drawable.nelo_a_welcome),
+    SEARCHING(R.drawable.nelo_a_searching),
+    TURBO(R.drawable.nelo_a_turbo),
+    ULTRA(R.drawable.nelo_a_ultra),
+    PRIVACY(R.drawable.nelo_a_privacy),
+    OFFLINE(R.drawable.nelo_a_offline),
+    IDLE(R.drawable.nelo_a_idle),
+    SETTINGS(R.drawable.nelo_a_settings, true),
+    LANGUAGE(R.drawable.nelo_a_language, true),
+    SEARCH(R.drawable.nelo_a_search, true),
+    SECURITY(R.drawable.nelo_a_security, true),
+    ADBLOCK(R.drawable.nelo_a_adblock, true),
+    KID(R.drawable.nelo_a_kid, true),
+    ADULT(R.drawable.nelo_a_adult, true),
+    FONT(R.drawable.nelo_a_font, true),
+    INCOGNITO(R.drawable.nelo_a_incognito, true),
+    LOCK(R.drawable.nelo_a_lock, true),
+    RISK(R.drawable.nelo_a_risk, true),
+    MALWARE(R.drawable.nelo_a_malware, true),
+    GROUPS(R.drawable.nelo_a_groups, true),
+    DOWNLOAD(R.drawable.nelo_a_download, true),
+    TRANSLATE(R.drawable.nelo_a_translate, true),
+    POSITION(R.drawable.nelo_a_position, true),
+    ONB1(R.drawable.nelo_a_onb1),
+    ONB2(R.drawable.nelo_a_onb2),
+    ONB3(R.drawable.nelo_a_onb3),
+    ONB4(R.drawable.nelo_a_onb4),
+    ONB5(R.drawable.nelo_a_onb5)
 }
 
-/**
- * Redă animațiile mascotei, în buclă. În modul întunecat se folosesc variantele _d,
- * iar fundalul clipului devine culoarea paginii, deci nu se mai vede niciun pătrat alb.
- */
 class MascotView @JvmOverloads constructor(context: Context, attrs: AttributeSet? = null) :
     FrameLayout(context, attrs) {
 
-    private class Mask(context: Context) : View(context) {
-        var radius = 0f
-        private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = ContextCompat.getColor(context, R.color.bg) }
-        private val path = Path()
-        override fun onDraw(canvas: Canvas) {
-            path.reset()
-            path.fillType = Path.FillType.INVERSE_EVEN_ODD
-            path.addRoundRect(RectF(0f, 0f, width.toFloat(), height.toFloat()), radius, radius, Path.Direction.CW)
-            canvas.drawPath(path, paint)
-        }
-    }
-
-    private val video = VideoView(context)
-    private val cover = View(context)
-    private val mask = Mask(context)
+    private val front = ImageView(context).apply { scaleType = ImageView.ScaleType.FIT_CENTER }
+    private val back = ImageView(context).apply { scaleType = ImageView.ScaleType.FIT_CENTER; alpha = 0f }
     private var current: Mascot? = null
+    private var tileOn = false
 
     var tileRadius: Float = 0f
-        set(v) { field = v; mask.radius = v; mask.invalidate() }
+        set(v) { field = v; refreshTile() }
 
     init {
         attrs?.let {
@@ -83,50 +62,50 @@ class MascotView @JvmOverloads constructor(context: Context, attrs: AttributeSet
             tileRadius = a.getDimension(R.styleable.MascotView_mascotRadius, 0f)
             a.recycle()
         }
-        addView(video, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
-        addView(cover, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
-        addView(mask, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
-        cover.setBackgroundColor(Color.WHITE)
+        addView(back, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+        addView(front, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
     }
 
-    private fun isNight(): Boolean =
-        (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+    private fun refreshTile() {
+        background = if (tileOn && tileRadius > 0f) {
+            GradientDrawable().apply {
+                setColor(ContextCompat.getColor(context, R.color.surface))
+                cornerRadius = tileRadius
+            }
+        } else null
+    }
 
-    private fun clipRes(m: Mascot): Int {
-        val pkg = context.packageName
-        if (isNight()) {
-            val dark = resources.getIdentifier(m.clip + "_d", "raw", pkg)
-            if (dark != 0) return dark
-        }
-        return resources.getIdentifier(m.clip, "raw", pkg)
+    private fun load(m: Mascot): Drawable? = try {
+        val d = ImageDecoder.decodeDrawable(ImageDecoder.createSource(resources, m.res))
+        if (d is AnimatedImageDrawable) d.repeatCount = AnimatedImageDrawable.REPEAT_INFINITE
+        d
+    } catch (e: Exception) {
+        null
     }
 
     fun play(m: Mascot) {
         if (m == current) return
         current = m
-        val night = isNight()
-        val bg = if (night) ContextCompat.getColor(context, R.color.bg) else m.light
-        setBackgroundColor(bg)
-        cover.animate().cancel()
-        cover.alpha = 1f
-        cover.setBackgroundColor(bg)
-        cover.visibility = View.VISIBLE
-        mask.visibility = if (!night && m.light != Color.WHITE && tileRadius > 0f) View.VISIBLE else View.GONE
-        video.setOnPreparedListener { mp -> mp.isLooping = true }
-        video.setOnInfoListener { _, what, _ ->
-            if (what == MediaPlayer.MEDIA_INFO_VIDEO_RENDERING_START) {
-                // Fade-out fin al fundalului, ca trecerea să nu fie bruscă.
-                cover.animate().alpha(0f).setDuration(220).withEndAction {
-                    cover.visibility = View.GONE
-                    cover.alpha = 1f
-                }.start()
-                true
-            } else false
+        tileOn = m.tile
+        refreshTile()
+        val d = load(m) ?: return
+        val old = front.drawable
+        front.animate().cancel()
+        back.animate().cancel()
+        (back.drawable as? AnimatedImageDrawable)?.stop()
+        front.setImageDrawable(d)
+        back.setImageDrawable(old)
+        back.alpha = if (old != null) 1f else 0f
+        front.alpha = 0f
+        (d as? AnimatedImageDrawable)?.start()
+        // Trecere estompată între animații.
+        front.animate().alpha(1f).setDuration(280).start()
+        if (old != null) {
+            back.animate().alpha(0f).setDuration(280).withEndAction {
+                (back.drawable as? AnimatedImageDrawable)?.stop()
+                back.setImageDrawable(null)
+            }.start()
         }
-        val res = clipRes(m)
-        if (res == 0) return
-        video.setVideoURI(Uri.parse("android.resource://${context.packageName}/$res"))
-        video.start()
     }
 
     /** Repornește animația (după ce ecranul a fost oprit). */
@@ -136,11 +115,14 @@ class MascotView @JvmOverloads constructor(context: Context, attrs: AttributeSet
     }
 
     fun stop() {
-        video.stopPlayback()
         current = null
-        cover.animate().cancel()
-        cover.alpha = 1f
-        cover.visibility = View.VISIBLE
+        front.animate().cancel()
+        back.animate().cancel()
+        (front.drawable as? AnimatedImageDrawable)?.stop()
+        (back.drawable as? AnimatedImageDrawable)?.stop()
+        front.setImageDrawable(null)
+        back.setImageDrawable(null)
+        front.alpha = 1f
     }
 
     override fun onDetachedFromWindow() {

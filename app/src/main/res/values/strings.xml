@@ -351,4 +351,18 @@
     <string name="hibernate_after">Sleep tabs after</string>
     <string name="minutes_fmt">%1$d min</string>
     <string name="tab_sleeping">Sleeping</string>
+    <string name="menu_ultra">Ultra Fast mode</string>
+    <string name="menu_ultra_sub">Skips images, fonts and video, forces the ad blocker and prefers saved pages</string>
+    <string name="ultra_on_title">Ultra Fast mode is on</string>
+    <string name="ultra_on_text">Pages load as light as possible: no images, web fonts or video, ads blocked, and saved copies are used first. Some pages may look plain. Turn it off anytime.</string>
+    <string name="onb1_title">Welcome to Nelo Browser</string>
+    <string name="onb1_text">Fast, clean, and built for you.</string>
+    <string name="onb2_title">Hi! I’m Nelo.</string>
+    <string name="onb2_text">Your smart guide across the web.</string>
+    <string name="onb3_title">Blazing fast</string>
+    <string name="onb3_text">Instant startup and ultra-smooth browsing.</string>
+    <string name="onb4_title">Smart downloads</string>
+    <string name="onb4_text">Pause, resume and organize every file.</string>
+    <string name="onb5_title">You’re all set!</string>
+    <string name="onb5_text">Start exploring with Nelo Browser.</string>
 </resources>

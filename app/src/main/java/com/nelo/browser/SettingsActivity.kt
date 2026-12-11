@@ -254,6 +254,7 @@ class SettingsActivity : AppCompatActivity() {
         }
         section(R.string.sec_speed)
         switchRow(R.string.menu_turbo, R.string.menu_turbo_sub, prefs.turbo) { prefs.turbo = it }
+        switchRow(R.string.menu_ultra, R.string.menu_ultra_sub, prefs.ultra) { prefs.ultra = it }
         section(R.string.sec_start)
         switchRow(R.string.w_bookmarks_set, null, prefs.wBookmarks) { prefs.wBookmarks = it }
         switchRow(R.string.w_privacy_set, null, prefs.wPrivacy) { prefs.wPrivacy = it }

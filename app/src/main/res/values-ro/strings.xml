@@ -351,4 +351,18 @@
     <string name="hibernate_after">Adoarme filele după</string>
     <string name="minutes_fmt">%1$d min</string>
     <string name="tab_sleeping">Adormită</string>
+    <string name="menu_ultra">Mod Ultra Fast</string>
+    <string name="menu_ultra_sub">Sare peste imagini, fonturi și video, forțează blocarea reclamelor și preferă paginile salvate</string>
+    <string name="ultra_on_title">Modul Ultra Fast este activ</string>
+    <string name="ultra_on_text">Paginile se încarcă cât mai ușor: fără imagini, fonturi web sau video, cu reclame blocate și cu copii salvate folosite întâi. Unele pagini pot arăta simplu. Îl poți opri oricând.</string>
+    <string name="onb1_title">Bun venit în Nelo Browser</string>
+    <string name="onb1_text">Rapid, curat și făcut pentru tine.</string>
+    <string name="onb2_title">Salut! Sunt Nelo.</string>
+    <string name="onb2_text">Ghidul tău inteligent pe web.</string>
+    <string name="onb3_title">Fulgerător de rapid</string>
+    <string name="onb3_text">Pornire instantanee și navigare ultra-fluidă.</string>
+    <string name="onb4_title">Descărcări inteligente</string>
+    <string name="onb4_text">Pune pe pauză, reia și organizează fiecare fișier.</string>
+    <string name="onb5_title">Gata, ești pregătit!</string>
+    <string name="onb5_text">Începe să explorezi cu Nelo Browser.</string>
 </resources>

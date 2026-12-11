@@ -27,6 +27,8 @@ class OnboardingActivity : AppCompatActivity() {
     private lateinit var secondary: MaterialButton
     private var step = 0
     private val pages = listOf(Mascot.ONB1, Mascot.ONB2, Mascot.ONB3, Mascot.ONB4, Mascot.ONB5)
+    private val pageTitles = intArrayOf(R.string.onb1_title, R.string.onb2_title, R.string.onb3_title, R.string.onb4_title, R.string.onb5_title)
+    private val pageTexts = intArrayOf(R.string.onb1_text, R.string.onb2_text, R.string.onb3_text, R.string.onb4_text, R.string.onb5_text)
 
     private val roleLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
         finishOnboarding()
@@ -110,8 +112,10 @@ class OnboardingActivity : AppCompatActivity() {
         step = s
         if (s < pages.size) {
             mascot.play(pages[s])
-            title.visibility = View.GONE
-            subtitle.visibility = View.GONE
+            title.text = getString(pageTitles[s])
+            subtitle.text = getString(pageTexts[s])
+            title.visibility = View.VISIBLE
+            subtitle.visibility = View.VISIBLE
             primary.text = getString(R.string.onb_next)
             primary.setOnClickListener { show(step + 1) }
             secondary.text = getString(R.string.onb_skip)
@@ -127,10 +131,12 @@ class OnboardingActivity : AppCompatActivity() {
             secondary.text = getString(R.string.onb_no)
             secondary.setOnClickListener { finishOnboarding() }
         }
-        // Trecere estompată între slide-uri.
-        mascot.animate().cancel()
-        mascot.alpha = 0f
-        mascot.animate().alpha(1f).setDuration(320).start()
+        // Textul se estompează lin; mascota face singură trecerea între animații.
+        for (v in listOf(title, subtitle)) {
+            v.animate().cancel()
+            v.alpha = 0f
+            v.animate().alpha(1f).setDuration(320).start()
+        }
     }
 
     /** Deschide fereastra din Android prin care alegi browserul prestabilit. */
